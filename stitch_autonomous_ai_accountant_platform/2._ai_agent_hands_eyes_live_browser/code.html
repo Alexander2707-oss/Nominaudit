@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="es" class="dark bg-light-surface dark:bg-dark-surface"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agente IA &amp; Mini PC Web — Nomiaudit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-outline': '#E2E8F0',
+        'light-muted': '#64748B',
+        'light-gold': '#B8922A',
+        'light-on-gold': '#303030',
+        'dark-surface': '#0F172A',
+        'dark-surface-card': '#131C2E',
+        'dark-on-surface': '#CBD5E1',
+        'dark-outline': '#1E293B',
+        'dark-muted': '#94A3B8',
+        'dark-gold': '#D4AF37',
+        'dark-on-gold': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>html.dark, html.dark body { background-color: #0F172A; } html:not(.dark), html:not(.dark) body { background-color: #F8FAFC; } .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Dynamic Sticky Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline">
+      <div class="px-gutter-xl py-gutter-sm border-b border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../command-center/CommandCenter.html" class="flex items-center gap-gutter-sm shrink-0">
+            <div class="w-8 h-8 rounded-sm bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold dark:border-dark-gold flex items-center justify-center text-light-gold dark:text-dark-gold">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">smart_toy</span>
+            </div>
+            <div>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block">Nomiaudit</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold block">Executive CO</span>
+            </div>
+          </a>
+          <div class="px-gutter-md py-gutter-xs rounded-sm bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold block">ESPACIO CONTADOR · AL DÍA</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface block">Distribuidora Andina S.A.S. · NIT 901.482.310-4</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold/40 dark:border-dark-gold/40 text-light-gold dark:text-dark-gold">
+            <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg" aria-hidden="true">auto_awesome</span>
+            <select aria-label="Modelo de IA activo" class="border-0 bg-transparent p-0 pr-5 text-label-md font-label text-light-gold dark:text-dark-gold focus:ring-0">
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Claude 3.7 Sonnet (API)</option>
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Gemini 2.5 Flash (Free)</option>
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Ollama Llama 3.3 (Local)</option>
+            </select>
+          </div>
+          <button type="button" aria-label="Alertas fiscales DIAN" class="relative inline-flex items-center justify-center w-9 h-9 rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface hover:border-light-gold dark:hover:border-dark-gold">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold flex items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+            </span>
+          </button>
+          <button type="button" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema" class="inline-flex items-center justify-center w-9 h-9 rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-gold dark:text-dark-gold hover:border-light-gold dark:hover:border-dark-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-sm dark:hidden" aria-hidden="true">dark_mode</span>
+            <span class="material-symbols-outlined text-headline-sm hidden dark:inline-block" aria-hidden="true">light_mode</span>
+          </button>
+          <div class="w-8 h-8 rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold dark:border-dark-gold flex items-center justify-center text-light-gold dark:text-dark-gold">
+            <span data-design-text-token="label-md" class="font-label text-label-md">VR</span>
+          </div>
+        </div>
+      </div>
+
+      <nav aria-label="Navegación principal" class="px-gutter-xl bg-light-surface-card/60 dark:bg-dark-surface-card/60 flex items-center gap-gutter-sm">
+        <a href="../command-center/CommandCenter.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+        </a>
+        <a href="../ai-agent-workspace/AIAgentWorkspace.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-light-gold dark:border-dark-gold text-light-gold dark:text-dark-gold">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">desktop_windows</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">AI Agent &amp; Mini-PC</span>
+          <span class="px-gutter-xs py-0.5 rounded-full bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm">LIVE</span></span>
+        </a>
+        <a href="../smart-invoice-posting/SmartInvoicePosting.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Causación DIAN</span>
+          <span class="px-gutter-xs py-0.5 rounded-full bg-light-gold/15 dark:bg-dark-gold/15 text-light-gold dark:text-dark-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">42</span></span>
+        </a>
+        <a href="../bank-reconciliation/BankReconciliation.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">account_balance</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Conciliación</span>
+        </a>
+        <a href="../taxes-reports/TaxesReports.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">analytics</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Impuestos &amp; NIIF</span>
+        </a>
+        <a href="../operations-payroll/OperationsPayroll.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">groups</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Operaciones &amp; Nómina</span>
+        </a>
+        <a href="../ai-brain-settings/AIBrainSettings.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">psychology</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Ajustes IA</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Full-Width Split Workspace -->
+    <main class="flex-1 p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg bg-light-surface dark:bg-dark-surface">
+      <!-- Top Control Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Mini PC IA &amp; Búsqueda Web en Vivo</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted dark:text-dark-muted">Navegador remoto autónomo consultando normativa DIAN, RUT de proveedores y clasificación PUC en tiempo real</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold dark:border-dark-gold text-light-gold dark:text-dark-gold">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Browsing Web · Active</span>
+          </span>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface hover:border-light-gold dark:hover:border-dark-gold">
+            <span class="material-symbols-outlined text-body-lg text-light-muted dark:text-dark-muted" aria-hidden="true">pause</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Pausar</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">pan_tool</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Tomar Control</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 65% Mini PC Browser Window / 35% Live Execution Log -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
+        <!-- Left 8 cols: Mini PC / Live Browser Search Viewport -->
+        <section aria-label="Ventana Mini PC Navegador IA" class="lg:col-span-8 bg-light-surface-card dark:bg-dark-surface-card border border-light-gold dark:border-dark-gold rounded-md overflow-hidden flex flex-col">
+          <!-- Remote Desktop / Browser Chrome -->
+          <div class="bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-3 h-3 rounded-full bg-light-outline dark:bg-dark-outline"></span>
+              <span class="w-3 h-3 rounded-full bg-light-outline dark:bg-dark-outline"></span>
+              <span class="w-3 h-3 rounded-full bg-light-gold dark:bg-dark-gold"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold ml-2">MINI-PC #01</span>
+            </div>
+            <div class="flex-1 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-sm px-gutter-md py-gutter-xs flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-md" aria-hidden="true">lock</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">https://www.dian.gov.co/normatividad/consulta?q=retencion+servicios+2026+nit+860063875</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-light-gold/15 dark:bg-dark-gold/15 text-light-gold dark:text-dark-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm">Searching Tax Rules</span></span>
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-light-gold/15 dark:bg-dark-gold/15 text-light-gold dark:text-dark-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm">Extracting Data</span></span>
+            </div>
+          </div>
+
+          <!-- Simulated Live Web Search & DIAN Verification Content -->
+          <div class="flex-1 p-gutter-xl bg-light-surface dark:bg-dark-surface flex flex-col gap-gutter-lg">
+            <!-- Search Result 1 (Highlighted by AI Cursor) -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-card dark:bg-dark-surface-card border-2 border-light-gold dark:border-dark-gold flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-headline-sm" aria-hidden="true">center_focus_strong</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-gold dark:text-dark-gold">DIAN Muisca — Verificación RUT &amp; Estado Tributario</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-gold dark:text-dark-gold">Cursor IA (x:418, y:214)</span>
+              </div>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Razón Social: ENEL COLOMBIA S.A. ESP · NIT 860.063.875-8 · Estado: ACTIVO</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-muted dark:text-dark-muted">Responsabilidades: 13-Gran Contribuyente, 14-Informante Exógena, 48-Impuesto sobre las ventas (IVA). Servicios públicos domiciliarios exentos de Retefuente.</p>
+            </div>
+
+            <!-- Search Result 2 -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-xs">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">Estatuto Tributario Art. 392 &amp; PUC Decreto 2650 — Clasificación Energía</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-muted dark:text-dark-muted">Cuenta PUC recomendada: <span class="font-mono text-light-gold dark:text-dark-gold">513530</span> (Gastos de administración — Energía eléctrica). No aplica retención en la fuente por tratarse de empresa de servicios públicos domiciliarios.</p>
+            </div>
+
+            <!-- Search Result 3 -->
+            <div class="p-gutter-lg rounded-md bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline flex items-center justify-between">
+              <div>
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface block">Validación CUFE Factura Electrónica #FE-4021</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-gold dark:text-dark-gold block">CUFE verificado ante catálogo VPFE DIAN · $ 2.890.500 COP</span>
+              </div>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold/40 dark:border-dark-gold/40 text-light-gold dark:text-dark-gold">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Válido DIAN</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right 4 cols: Live Action Log + Quick Approval Controls -->
+        <section aria-label="Bitácora en vivo y aprobación" class="lg:col-span-4 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline dark:border-dark-outline">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Bitácora Mini-PC</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-gold dark:text-dark-gold">En vivo</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg mt-0.5" aria-hidden="true">check_circle</span>
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Buscando normativa / NIT <span class="font-mono">860.063.875-8</span> en portal DIAN...</p>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted">17:18:04 · Web Search OK</span>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg mt-0.5" aria-hidden="true">check_circle</span>
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Extrayendo datos de RUT y validando exención de Retefuente...</p>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted">17:18:07 · PUC 513530 (99%)</span>
+                </div>
+              </div>
+
+              <div class="p-gutter-md rounded border border-light-gold dark:border-dark-gold bg-light-gold/15 dark:bg-dark-gold/15 flex flex-col gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg" aria-hidden="true">fact_check</span>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-gold dark:text-dark-gold">Listo para revisar</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">Asiento NIIF #FE-4021 por <span class="font-mono">$ 2.890.500 COP</span> listo para causación.</p>
+                <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+                  <button type="button" class="px-gutter-sm py-gutter-sm rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold text-center">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Aprobar causación</span>
+                  </button>
+                  <button type="button" class="px-gutter-sm py-gutter-sm rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:border-light-gold dark:hover:border-dark-gold text-center">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Rechazar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline dark:border-dark-outline">
+            <input type="text" placeholder="Buscar en web o dar orden al Mini-PC..." class="flex-1 px-gutter-md py-gutter-sm rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-muted dark:placeholder:text-dark-muted focus:border-light-gold dark:focus:border-dark-gold focus:ring-0">
+            <button type="button" aria-label="Enviar orden" class="w-9 h-9 rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">send</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+  </script>
+
+
+</body></html>
