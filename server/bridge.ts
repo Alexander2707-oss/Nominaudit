@@ -3,11 +3,14 @@
  *  - /api/estado    qué proveedores tienen credencial (nunca devuelve la llave)
  *  - /api/ia        consulta a un modelo
  *  - /api/navegar   lectura GET de sitios de la lista permitida
+ *  - /api/navegador navegador real del Mini-PC (abrir, acción, eventos, cerrar)
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import tls from 'node:tls'
-import type { Plugin } from 'vite'
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import Anthropic from '@anthropic-ai/sdk'
+import type { Accion } from '../src/agent/tiposNavegador.ts'
+import { Navegador, borrarHuerfanos, borrarRestos, buscarNavegador } from './navegador.ts'
 
 type Env = Record<string, string>
 type Proveedor = 'claude' | 'gemini' | 'groq' | 'ollama'
@@ -134,19 +137,35 @@ function validarPeticion(x: unknown): Peticion {
   return p
 }
 
-export function manejador(env: Env) {
+/** Transmite estado, imagen y descargas del navegador por Server-Sent Events. */
+function transmitir(nav: Navegador, req: IncomingMessage, res: ServerResponse) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
+  const soltar = nav.escuchar((e) => {
+    // Con la conexión congestionada se descartan imágenes, nunca estados ni descargas.
+    if ('marco' in e && res.writableLength > 2_000_000) return
+    res.write(`data: ${JSON.stringify(e)}\n\n`)
+  })
+  const latido = setInterval(() => res.write(': ok\n\n'), 20_000)
+  req.on('close', () => { clearInterval(latido); soltar() })
+}
+
+export function manejador(env: Env, nav = new Navegador(env, urlPermitida)) {
   return async (req: IncomingMessage, res: ServerResponse, sig: () => void) => {
     const ruta = req.url?.split('?')[0] ?? ''
     if (!ruta.startsWith('/api/')) return sig()
     const enviar = (codigo: number, cuerpo: unknown) => { res.statusCode = codigo; res.setHeader('content-type', 'application/json; charset=utf-8'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(cuerpo)) }
     if (!origenValido(req)) return enviar(403, { error: 'Origen no permitido.' })
     try {
-      if (ruta === '/api/estado' && req.method === 'GET') return enviar(200, { claude: !!env.ANTHROPIC_API_KEY, gemini: !!env.GEMINI_API_KEY, groq: !!env.GROQ_API_KEY, sitios: SITIOS_PERMITIDOS })
+      if (ruta === '/api/estado' && req.method === 'GET') return enviar(200, { claude: !!env.ANTHROPIC_API_KEY, gemini: !!env.GEMINI_API_KEY, groq: !!env.GROQ_API_KEY, sitios: SITIOS_PERMITIDOS, navegador: !!buscarNavegador(env) })
       if (ruta === '/api/ia' && req.method === 'POST') return enviar(200, { texto: await preguntar(validarPeticion(await leerJson(req)), env) })
       if (ruta === '/api/navegar' && req.method === 'POST') return enviar(200, await navegar(String((await leerJson(req) as { url?: string }).url ?? '')))
+      if (ruta === '/api/navegador/eventos' && req.method === 'GET') return transmitir(nav, req, res)
+      if (ruta === '/api/navegador/abrir' && req.method === 'POST') { await leerJson(req); await nav.abrir(); return enviar(200, nav.estado) }
+      if (ruta === '/api/navegador/accion' && req.method === 'POST') return enviar(200, { valor: (await nav.accion(await leerJson(req) as Accion)) ?? null })
+      if (ruta === '/api/navegador/cerrar' && req.method === 'POST') { await leerJson(req); nav.cerrar(); return enviar(200, {}) }
       return enviar(404, { error: 'Ruta no encontrada.' })
     } catch (e) {
-      return enviar(502, { error: e instanceof Error ? e.message : 'Error desconocido.' })
+      return enviar(502, { error: e instanceof Error ? e.message : 'Error desconocido.', codigo: (e as { codigo?: string })?.codigo })
     }
   }
 }
@@ -161,10 +180,20 @@ function confiarEnSistema() {
 
 export function puenteNomiaudit(env: Env): Plugin {
   confiarEnSistema()
-  const h = manejador(env)
+  const nav = new Navegador(env, urlPermitida), h = manejador(env, nav)
+  // El perfil temporal guarda cookies: se borra al cerrar, con Ctrl+C y, si el proceso murió de golpe, en el siguiente inicio.
+  const salir = () => { nav.cerrar(); borrarRestos() }, senal = () => { salir(); process.exit(130) }
+  const montar = (s: Pick<ViteDevServer | PreviewServer, 'httpServer' | 'middlewares'>) => {
+    s.middlewares.use((a, b, c) => void h(a, b, c))
+    if (!s.httpServer) return
+    borrarHuerfanos()
+    process.once('exit', salir)
+    process.once('SIGINT', senal); process.once('SIGHUP', senal)
+    s.httpServer.once('close', () => { nav.cerrar(); process.off('SIGINT', senal); process.off('SIGHUP', senal); setTimeout(() => process.off('exit', salir), 5000).unref() })
+  }
   return {
     name: 'nomiaudit-puente',
-    configureServer: (s) => { s.middlewares.use((a, b, c) => void h(a, b, c)) },
-    configurePreviewServer: (s) => { s.middlewares.use((a, b, c) => void h(a, b, c)) },
+    configureServer: montar,
+    configurePreviewServer: montar,
   }
 }

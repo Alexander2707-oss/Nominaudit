@@ -130,7 +130,7 @@ export function registrosExogena(asientos: Asiento[], terceros: Tercero[], forma
     for (const l of a.lineas) {
       const neto = l.debito - l.credito
       if (!l.nit) continue
-      if (formato === '1001' && ['FC', 'DS', 'NC', 'RV'].includes(a.tipo)) {
+      if (formato === '1001' && ['FC', 'DS', 'NC', 'ND', 'RV'].includes(a.tipo)) {
         if (l === pago) add(l.nit, conceptoPago(l.cuenta), neto, a.lineas.filter((x) => /^2365(?!75)/.test(x.cuenta)).reduce((s, x) => s + x.credito - x.debito, 0))
       } else if (formato === '1003' && /^1355/.test(l.cuenta)) add(l.nit, l.cuenta.startsWith('135515') ? '1302' : l.cuenta.startsWith('135517') ? '1306' : '1307', l.base ?? 0, neto)
       else if (formato === '1005' && l.cuenta.startsWith('240810')) add(l.nit, 'IVA', neto, 0)

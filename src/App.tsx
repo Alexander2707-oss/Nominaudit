@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { estadoPuente } from './agent/modelos'
+import { ritmoDe } from './agent/ritmo'
 import { useApp } from './store/app'
 import { useSesion } from './store/sesion'
 import { Barra, Paleta } from './ui/Barra'
@@ -13,8 +14,6 @@ import { Conciliacion } from './screens/Conciliacion'
 import { Dashboard } from './screens/Dashboard'
 import { Impuestos } from './screens/Impuestos'
 import { Operaciones } from './screens/Operaciones'
-
-const RITMO_AGENTE = 1300
 
 function Avisos() {
   const { avisos, cerrarAviso } = useSesion()
@@ -43,11 +42,11 @@ function Confirmacion() {
 }
 
 export function App() {
-  const tema = useApp((s) => s.tema), empresaId = useApp((s) => s.empresaId), [ruta, sub] = useRuta()
+  const tema = useApp((s) => s.tema), empresaId = useApp((s) => s.empresaId), velocidad = useApp((s) => s.velocidad), [ruta, sub] = useRuta()
   useLayoutEffect(() => { document.documentElement.classList.toggle('dark', tema === 'oscuro') }, [tema])
   useEffect(() => { document.title = `${RUTAS.find((r) => r.id === ruta)!.texto} · Nomiaudit`; scrollTo(0, 0) }, [ruta])
   // El agente avanza desde la raíz: sigue trabajando aunque cambies de pantalla o de NIT.
-  useEffect(() => { const t = setInterval(() => useApp.getState().tick(), RITMO_AGENTE); return () => clearInterval(t) }, [])
+  useEffect(() => { const t = setInterval(() => useApp.getState().tick(), ritmoDe(velocidad).tick); return () => clearInterval(t) }, [velocidad])
   useEffect(() => { estadoPuente().then((puente) => useSesion.getState().set({ puente })).catch(() => {}) }, [])
   return (
     <>
