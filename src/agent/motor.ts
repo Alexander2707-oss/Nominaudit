@@ -13,17 +13,23 @@ import { form300 } from '../domain/reportes'
 import { periodoIva } from '../domain/calendario'
 import { FUENTES, P } from '../domain/parametros'
 import { fechaCO } from '../domain/fechas'
+import { type LecturaCufe, cufesEn } from '../domain/entrada'
+import { comoUrl, interpretarWeb } from './web'
 
 export type EstadoTarea = 'En espera' | 'Ejecutando' | 'Esperando aprobación' | 'Pausado' | 'Completado' | 'Error'
-export type TipoTarea = 'causar' | 'conciliar' | 'iva' | 'auditar' | 'buscar' | 'navegar'
+export type TipoTarea = 'causar' | 'conciliar' | 'iva' | 'auditar' | 'buscar' | 'navegar' | 'web' | 'cufe'
+/** Tareas que usan el navegador real compartido, una a la vez. */
+export const esWeb = (t: { tipo: TipoTarea }) => t.tipo === 'navegar' || t.tipo === 'web' || t.tipo === 'cufe'
 
 export interface Bloque { titulo: string; texto: string; enlace?: string; destacado?: boolean }
 export interface Paso { accion: string; url: string; log: string; bloques: Bloque[]; cursor: [number, number]; ts?: string; actor?: 'IA' | 'Humano' }
-export interface Propuesta { texto: string; accion: 'contabilizar' | 'confirmar_cruces' }
+export interface Propuesta { texto: string; accion: 'contabilizar' | 'confirmar_cruces' | 'continuar_web' | 'registrar_cufe'; /** Acción web exacta que se aprueba */ clave?: string; lectura?: LecturaCufe }
 export interface Tarea {
   id: string; empresaId: string; tipo: TipoTarea; titulo: string; ref?: string
   estado: EstadoTarea; estadoPrevio?: EstadoTarea; control: 'IA' | 'Humano'
   pasos: Paso[]; propuesta?: Propuesta; resultado?: string; real?: boolean; creada: string
+  /** Tareas web: paso por el que se reanuda y acción ya aprobada */
+  indice?: number; aprobado?: string
 }
 
 export interface Contexto { empresa: Empresa; terceros: Tercero[]; documentos: Documento[]; asientos: Asiento[]; movimientos: MovimientoBanco[]; reglas: ReglaPuc[]; fechaCorte: string }
@@ -33,7 +39,7 @@ export interface Avance { paso?: Paso; estado: EstadoTarea; propuesta?: Propuest
 const TRANSICIONES: Record<EstadoTarea, EstadoTarea[]> = {
   'En espera': ['Ejecutando', 'Pausado', 'Error'],
   Ejecutando: ['Ejecutando', 'Esperando aprobación', 'Pausado', 'Completado', 'Error'],
-  'Esperando aprobación': ['Completado', 'Pausado', 'Error'],
+  'Esperando aprobación': ['En espera', 'Completado', 'Pausado', 'Error'],
   Pausado: ['En espera', 'Ejecutando', 'Esperando aprobación', 'Completado'],
   Completado: [], Error: ['En espera'],
 }
@@ -156,7 +162,15 @@ export interface Orden { tipo: TipoTarea; titulo: string; ref?: string }
 /** Convierte una frase del contador en una tarea. Devuelve null si es una pregunta abierta. */
 export function interpretar(texto: string, c: Contexto): Orden | null {
   const q = limpiar(texto)
-  const url = /https?:\/\/\S+/.exec(texto)?.[0]
+  const cufe = cufesEn(texto)
+  if (cufe.length === 1) {
+    const d = c.documentos.find((x) => x.cufe.toLowerCase() === cufe[0])
+    return d ? { tipo: 'causar', titulo: `Causar ${d.folio}`, ref: d.id } : { tipo: 'cufe', titulo: `Consultar CUFE ${cufe[0].slice(0, 12)}…`, ref: cufe[0] }
+  }
+  const web = interpretarWeb(texto)
+  if (web?.length === 1 && web[0].a === 'ir') return { tipo: 'navegar', titulo: `Leer ${web[0].url}`, ref: web[0].url }
+  if (web) return { tipo: 'web', titulo: texto.trim().length > 60 ? `${texto.trim().slice(0, 59)}…` : texto.trim(), ref: texto.trim() }
+  const url = comoUrl(texto) ?? /https?:\/\/\S+/.exec(texto)?.[0]
   if (url) return { tipo: 'navegar', titulo: `Leer ${url}`, ref: url }
   const doc = c.documentos.filter((x) => q.includes(limpiar(x.folio))).sort((a, b) => b.folio.length - a.folio.length)[0]
   if (doc) return { tipo: 'causar', titulo: `Causar ${doc.folio}`, ref: doc.id }

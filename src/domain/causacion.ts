@@ -28,7 +28,7 @@ const DICCIONARIO: [RegExp, string, number][] = [
 
 export function sugerirCuenta(doc: Documento, empresa: Empresa, tercero: Tercero | undefined, reglas: ReglaPuc[], historial: Documento[]): Sugerencia {
   const texto = doc.lineas.map((l) => l.descripcion).join(' ')
-  if (doc.tipo === 'venta') {
+  if (esIngreso(doc)) {
     const c = cuentaIngreso(empresa)
     return { cuenta: c, confianza: 99, razon: `Ingreso operacional de la actividad: ${empresa.actividad}` }
   }
@@ -42,6 +42,9 @@ export function sugerirCuenta(doc: Documento, empresa: Empresa, tercero: Tercero
   if (hit) return { cuenta: hit[1], confianza: hit[2], razon: 'Coincidencia por concepto de la factura' }
   return { cuenta: '519595', confianza: 48, razon: 'Sin patrón conocido: requiere criterio del contador' }
 }
+
+/** Aumenta el ingreso: factura de venta o nota débito emitida al cliente. */
+export const esIngreso = (d: Documento) => d.tipo === 'venta' || (d.tipo === 'nota_debito' && d.sentido === 'emitida')
 
 export function cuentaIngreso(e: Empresa): string {
   if (/salud|cl[ií]nica|dental/i.test(e.actividad)) return '416505'
@@ -75,10 +78,11 @@ export function calcularImpuestos(doc: Documento, empresa: Empresa, tercero: Ter
     r.notas.push('Nota crédito: revierte base e IVA. Ajusta la retención original en la declaración del periodo si aplica.')
     return r
   }
+  if (doc.tipo === 'nota_debito') r.notas.push('Nota débito: suma a la factura original. Verifica la base mínima de retención sobre el total de la operación.')
   if (!tercero) { r.notas.push('Tercero sin datos de RUT: no se calculan retenciones.'); return r }
 
   // Quién retiene a quién: en compras la empresa retiene al proveedor; en ventas el cliente retiene a la empresa.
-  const compra = doc.tipo !== 'venta'
+  const compra = !esIngreso(doc)
   const retiene = compra
     ? { agente: empresa.agenteRetencion, gc: empresa.regimen === 'Gran Contribuyente', ica: empresa.practicaReteIca }
     : { agente: tercero.tipo === 'juridica' && tercero.regimen !== 'Simple' && tercero.regimen !== 'No responsable', gc: tercero.regimen === 'Gran Contribuyente', ica: false }
@@ -148,7 +152,7 @@ export function construirAsiento(doc: Documento, empresa: Empresa, tercero: Terc
   const nombre = tercero?.nombre ?? nit
   const cc = { centroCosto: doc.centroCosto }
   let l: LineaAsiento[]
-  if (doc.tipo === 'venta') {
+  if (esIngreso(doc)) {
     l = [
       D(doc.formaPago === 'contado' ? '110505' : '130505', i.neto, `${doc.folio} · ${nombre}`, nit),
       D('135515', i.reteFuente, 'Retefuente practicada por el cliente', nit, { base: doc.base }),
@@ -173,7 +177,7 @@ export function construirAsiento(doc: Documento, empresa: Empresa, tercero: Terc
   return { lineas: l.filter((x) => x.debito || x.credito), impuestos: i }
 }
 
-export interface Hallazgo { nivel: 'critico' | 'aviso'; codigo: 'NIT' | 'TOTAL' | 'CUFE' | 'DUPLICADO' | 'RADIAN' | 'FECHA' | 'IVA' | 'PUC' | 'PERIODO'; mensaje: string }
+export interface Hallazgo { nivel: 'critico' | 'aviso'; codigo: 'NIT' | 'TOTAL' | 'CUFE' | 'DUPLICADO' | 'RADIAN' | 'FECHA' | 'IVA' | 'PUC' | 'PERIODO' | 'XML'; mensaje: string }
 
 /** Auditoría preventiva. Un hallazgo crítico impide contabilizar. */
 export function auditarDocumento(doc: Documento, empresa: Empresa, tercero: Tercero | undefined, todos: Documento[], fechaCorte: string): Hallazgo[] {
@@ -186,6 +190,8 @@ export function auditarDocumento(doc: Documento, empresa: Empresa, tercero: Terc
     if (tercero.dv === null) aviso('NIT', 'El tercero no tiene dígito de verificación registrado.')
     else if (tercero.dv !== calcularDV(tercero.nit)) crit('NIT', `DV del NIT incorrecto: debería ser ${calcularDV(tercero.nit)}.`)
   }
+  if (doc.origen === 'CUFE') crit('XML', `Borrador leído por CUFE${doc.faltantes?.length ? `: falta ${doc.faltantes.join(', ')}` : ''}. Carga el XML para poder contabilizar.`)
+  if (doc.detalle?.ambiente === '2') crit('XML', 'Documento del ambiente de pruebas (habilitación): no tiene validez fiscal.')
   if (doc.base + doc.iva !== doc.total) crit('TOTAL', `Base + IVA (${cop(doc.base + doc.iva)}) no coincide con el total (${cop(doc.total)}).`)
   const suma = doc.lineas.reduce((s, l) => s + Math.round(l.cantidad * l.valorUnitario), 0)
   if (Math.abs(suma - doc.base) > Math.max(1, doc.lineas.length)) aviso('TOTAL', `La suma de las líneas (${cop(suma)}) difiere de la base (${cop(doc.base)}). Puede haber descuentos globales.`)

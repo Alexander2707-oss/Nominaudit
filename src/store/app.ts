@@ -11,8 +11,13 @@ import { leerUBL } from '../domain/ubl'
 import { existeCuenta } from '../domain/puc'
 import { finDeMes, mesDe } from '../domain/fechas'
 import { CORTE_DEMO, PLANTILLAS_SYNC, crearDocumento, datosDemo } from '../data/demo'
-import { type Contexto, type EstadoTarea, type Paso, type Tarea, type TipoTarea, avanzar, puedePasar } from '../agent/motor'
+import { type Contexto, type EstadoTarea, type Paso, type Tarea, type TipoTarea, avanzar, esWeb, puedePasar } from '../agent/motor'
 import { type Mensaje, navegarReal } from '../agent/modelos'
+import { correrWeb } from '../agent/ejecutor'
+import { conectar, desconectar, orden, useNavegador } from '../agent/navegador'
+import type { Lectura } from '../agent/tiposNavegador'
+import { type Velocidad, ritmoDe } from '../agent/ritmo'
+import { type LecturaCufe, borradorDeCufe, limpiarUrl, ocultarSecretos, traeCredenciales } from '../domain/entrada'
 import { cuantos } from '../domain/dinero'
 
 export interface Resultado { ok: boolean; mensaje: string }
@@ -37,13 +42,14 @@ interface Datos {
   instrucciones: string
   conectores: Conector[]
   permisos: { navegacionReal: boolean; contextoIA: boolean }
+  velocidad: Velocidad
   tareas: Tarea[]
   chats: Record<string, Mensaje[]>
   bitacora: EntradaBitacora[]
 }
 
 interface Acciones {
-  ajustar: (p: Partial<Pick<Datos, 'tema' | 'empresaId' | 'modeloId' | 'modelosEditados' | 'fechaCorte' | 'instrucciones' | 'permisos'>>) => void
+  ajustar: (p: Partial<Pick<Datos, 'tema' | 'empresaId' | 'modeloId' | 'modelosEditados' | 'fechaCorte' | 'instrucciones' | 'permisos' | 'velocidad'>>) => void
   registrar: (accion: string, detalle: string, actor?: Actor) => void
   asentar: (a: { tipo: TipoComprobante; fecha: string; descripcion: string; lineas: LineaAsiento[]; actor?: Actor; documentoId?: string; reversaDe?: string }) => Resultado & { id?: string }
   sugerir: (ids: string[]) => Resultado
@@ -55,6 +61,8 @@ interface Acciones {
   reabrir: (id: string) => Resultado
   reversarAsiento: (id: string) => Resultado
   importarXml: (archivos: { nombre: string; texto: string }[]) => { nombre: string; ok: boolean; mensaje: string }[]
+  /** Crea un borrador en revisión con lo leído en la consulta por CUFE. */
+  registrarLectura: (l: LecturaCufe, empresaId?: string, actor?: Actor) => Resultado & { id?: string }
   sincronizar: () => Resultado
   conciliar: (movId: string, asientoId: string, confianza: number) => Resultado
   desconciliar: (movId: string) => void
@@ -80,7 +88,10 @@ interface Acciones {
   pasoHumano: (id: string, texto: string) => void
   aprobar: (id: string) => Resultado
   rechazarTarea: (id: string) => void
-  navegar: (id: string, url: string) => Promise<void>
+  cancelarTarea: (id: string) => void
+  /** Guarda en la bitácora una página que el contador leyó en el Mini-PC. */
+  anotarPagina: (l: Pick<Lectura, 'url' | 'titulo' | 'texto'>, tareaId?: string) => string
+  navegar: (id: string) => Promise<void>
   decir: (m: Mensaje) => void
   reiniciar: () => void
 }
@@ -90,10 +101,13 @@ export type App = Datos & Acciones
 const inicial = (): Datos => ({
   tema: 'oscuro', empresaId: 'andina', modeloId: 'reglas', modelosEditados: {}, fechaCorte: CORTE_DEMO,
   ...datosDemo(),
-  conectores: CONECTORES.map((c) => ({ ...c })), permisos: { navegacionReal: false, contextoIA: false }, tareas: [], chats: {}, bitacora: [],
+  conectores: CONECTORES.map((c) => ({ ...c })), permisos: { navegacionReal: false, contextoIA: false }, velocidad: 'humano', tareas: [], chats: {}, bitacora: [],
 })
 const uid = () => crypto.randomUUID()
 const ahora = () => new Date().toISOString()
+
+/** Tareas que tienen tomado el Mini-PC, aunque sean de otra empresa. */
+export const ocupaMiniPc = (t: Tarea) => !!t.real && (t.estado === 'Ejecutando' || (t.estado === 'Pausado' && t.estadoPrevio !== 'En espera') || (t.estado === 'Esperando aprobación' && t.propuesta?.accion === 'continuar_web'))
 
 export const contexto = (s: Datos, empresaId = s.empresaId): Contexto => ({
   empresa: s.empresas.find((e) => e.id === empresaId)!, terceros: s.terceros, fechaCorte: s.fechaCorte, reglas: s.reglas[empresaId] ?? [],
@@ -110,6 +124,54 @@ export const useApp = create<App>()(persist((set, get) => {
   const log = (empresaId: string, actor: Actor, accion: string, detalle: string) =>
     set((s) => ({ bitacora: [{ id: uid(), ts: ahora(), empresaId, actor, accion, detalle }, ...s.bitacora].slice(0, 500) }))
 
+  // El Mini-PC es uno solo: las tareas web corren de a una y se cortan con su propio interruptor.
+  const cortes = new Map<string, AbortController>()
+  const tareaDe = (id: string) => get().tareas.find((x) => x.id === id)
+  const siguienteWeb = () => {
+    if (cortes.size || !get().permisos.navegacionReal || get().tareas.some(ocupaMiniPc)) return
+    const t = get().tareas.filter((x) => x.real && x.estado === 'En espera').at(-1)
+    if (t) void ejecutarWeb(t.id)
+  }
+  const anotarPaso = (id: string, p: Paso, extra: Partial<Tarea> = {}) => {
+    const t = tareaDe(id)
+    if (!t) return
+    editar('tareas', id, { pasos: [...t.pasos, { ...p, ts: ahora() }], ...extra })
+    log(t.empresaId, p.actor ?? 'IA', p.accion, `${p.url} · ${p.log}`)
+  }
+  const ejecutarWeb = async (id: string) => {
+    const corte = new AbortController(), nav = useNavegador.getState
+    cortes.set(id, corte)
+    tareaA(tareaDe(id)!, 'Ejecutando')
+    try {
+      await conectar()
+      const f = await correrWeb(tareaDe(id)!, corte.signal, {
+        orden, estado: () => nav().estado, mostrar: (p) => nav().set(p), cursor: () => nav().cursor, ritmo: () => ritmoDe(get().velocidad),
+        paso: (p, indice) => { if (!corte.signal.aborted) anotarPaso(id, { ...p, actor: 'IA' }, { indice, aprobado: undefined }) },
+      })
+      const t = tareaDe(id)
+      if (corte.signal.aborted || !t) return
+      tareaA(t, f.estado, { resultado: f.resultado || undefined, propuesta: f.propuesta, ...(f.estado === 'Pausado' ? { control: 'Humano' as const, estadoPrevio: 'Ejecutando' as const } : {}) })
+    } catch (x) {
+      const t = tareaDe(id)
+      if (corte.signal.aborted || !t) return
+      // Sin Chrome ni Edge, una lectura simple todavía se resuelve con el lector de texto del puente.
+      if ((x as { codigo?: string }).codigo === 'SIN_NAVEGADOR' && t.tipo === 'navegar') return await leerSinNavegador(id, t.ref ?? '', corte.signal)
+      const m = x instanceof Error ? x.message : 'Error de red.'
+      anotarPaso(id, { accion: 'Error de navegación', url: limpiarUrl(nav().estado.url || t.ref || ''), log: m, bloques: [{ titulo: 'No se pudo completar el paso', texto: m, destacado: true }], cursor: [50, 45] })
+      tareaA(tareaDe(id)!, 'Error', { resultado: m })
+    } finally { cortes.delete(id); siguienteWeb() }
+  }
+  const leerSinNavegador = async (id: string, url: string, corte: AbortSignal) => {
+    const fin = (estado: 'Completado' | 'Error', p: Paso) => { if (corte.aborted) return; anotarPaso(id, p); const t = tareaDe(id); if (t) tareaA(t, estado, { resultado: p.log }) }
+    try {
+      const p = await navegarReal(url)
+      fin('Completado', { accion: 'Página leída (solo texto)', url: limpiarUrl(p.url), log: `${p.titulo || p.url} (HTTP ${p.estado})`, bloques: [{ titulo: 'Sin navegador instalado', texto: 'No encontré Chrome ni Edge: se leyó solo el texto de la página.' }, { titulo: p.titulo || p.url, texto: p.texto.slice(0, 4000), destacado: true }], cursor: [40, 30] })
+    } catch (x) {
+      const m = x instanceof Error ? x.message : 'Error de red.'
+      fin('Error', { accion: 'Error de navegación', url: limpiarUrl(url), log: m, bloques: [{ titulo: 'No se pudo abrir la página', texto: m, destacado: true }], cursor: [50, 45] })
+    }
+  }
+
   /** Única puerta de entrada al libro: valida partida doble, cuentas y periodo. */
   const asentarEn = (empresaId: string, a: Parameters<Acciones['asentar']>[0]): ReturnType<Acciones['asentar']> => {
     const e = empresaDe(empresaId), lineas = a.lineas.filter((l) => l.debito || l.credito)
@@ -125,7 +187,15 @@ export const useApp = create<App>()(persist((set, get) => {
 
   return {
     ...inicial(),
-    ajustar: (p) => set(p),
+    ajustar: (p) => {
+      const antes = get().permisos.navegacionReal
+      set(p)
+      if (antes && p.permisos && !p.permisos.navegacionReal) {
+        for (const t of get().tareas.filter((x) => x.real && !['Completado', 'Error'].includes(x.estado) && x.propuesta?.accion !== 'registrar_cufe')) { cortes.get(t.id)?.abort(); tareaA(t, 'Error', { resultado: 'Desactivaste la navegación real.' }); if (tareaDe(t.id)?.estado === 'Pausado') get().cancelarTarea(t.id) }
+        desconectar()
+      }
+      if (!antes && p.permisos?.navegacionReal) siguienteWeb()
+    },
     registrar: (accion, detalle, actor = 'Humano') => log(get().empresaId, actor, accion, detalle),
     asentar: (a) => asentarEn(get().empresaId, a),
 
@@ -165,7 +235,7 @@ export const useApp = create<App>()(persist((set, get) => {
       const e = empresaDe(d.empresaId), t = terceroDe(d.terceroNit)
       const criticos = auditarDocumento(d, e, t, get().documentos, get().fechaCorte).filter((h) => h.nivel === 'critico')
       if (criticos.length) return no(`${d.folio}: ${criticos.map((h) => h.mensaje).join(' ')}`)
-      const tipo: TipoComprobante = { compra: 'FC', venta: 'FV', soporte: 'DS', nota_credito: 'NC' }[d.tipo] as TipoComprobante
+      const tipo: TipoComprobante = { compra: 'FC', venta: 'FV', soporte: 'DS', nota_credito: 'NC', nota_debito: 'ND' }[d.tipo] as TipoComprobante
       const r = asentarEn(d.empresaId, { tipo, fecha: d.fecha, descripcion: `${d.folio} ${t?.nombre ?? ''}`.trim(), lineas: construirAsiento(d, e, t, d.cuenta).lineas, actor, documentoId: id })
       if (r.ok) editar('documentos', id, { estado: 'Aprobado / Causado', asientoId: r.id })
       return r.ok ? si(`${d.folio}: ${r.mensaje}`) : r
@@ -202,15 +272,28 @@ export const useApp = create<App>()(persist((set, get) => {
     importarXml: (archivos) => archivos.map(({ nombre, texto }) => {
       try {
         const e = empresaDe(get().empresaId), { doc, tercero, avisos } = leerUBL(texto, e.nit)
-        if (get().documentos.some((d) => d.empresaId === e.id && ((doc.cufe && d.cufe === doc.cufe) || (d.folio === doc.folio && d.terceroNit === doc.terceroNit && d.tipo === doc.tipo)))) return { nombre, ok: false, mensaje: `${doc.folio} ya estaba importado.` }
+        // El XML completa el borrador que se leyó por CUFE.
+        const borrador = get().documentos.find((d) => d.empresaId === e.id && d.origen === 'CUFE' && d.cufe === doc.cufe && d.estado !== 'Aprobado / Causado')
+        if (get().documentos.some((d) => d.empresaId === e.id && d !== borrador && ((doc.cufe && d.cufe === doc.cufe) || (d.folio === doc.folio && d.terceroNit === doc.terceroNit && d.tipo === doc.tipo)))) return { nombre, ok: false, mensaje: `${doc.folio} ya estaba importado.` }
         if (!terceroDe(tercero.nit)) set((s) => ({ terceros: [...s.terceros, tercero] }))
         const d: Documento = { ...doc, id: uid(), empresaId: e.id, estado: 'Pendiente', centroCosto: 'Sede Principal', municipio: e.municipios[0]?.nombre }
-        set((s) => ({ documentos: [d, ...s.documentos] }))
-        log(e.id, 'Humano', 'XML importado', `${nombre} → ${d.folio}`)
+        set((s) => ({ documentos: [d, ...s.documentos.filter((x) => x !== borrador)] }))
+        log(e.id, 'Humano', borrador ? 'XML completó borrador CUFE' : 'XML importado', `${nombre} → ${d.folio}`)
         get().sugerir([d.id])
         return { nombre, ok: true, mensaje: [`${d.folio} importado.`, ...avisos].join(' ') }
       } catch (x) { return { nombre, ok: false, mensaje: x instanceof Error ? x.message : 'Error al leer el XML.' } }
     }),
+    registrarLectura: (l, empresaId = get().empresaId, actor = 'Humano') => {
+      try {
+        const e = empresaDe(empresaId), previo = get().documentos.find((d) => d.empresaId === empresaId && d.cufe === l.cufe)
+        if (previo) return { ...no(`${previo.folio} ya estaba registrado con ese CUFE.`), id: previo.id }
+        const d: Documento = { ...borradorDeCufe(l, e.nit), id: uid(), empresaId, estado: 'En revisión', centroCosto: 'Sede Principal', municipio: e.municipios[0]?.nombre }
+        set((s) => ({ documentos: [d, ...s.documentos] }))
+        log(empresaId, actor, 'Borrador por CUFE', `${d.folio} · ${l.cufe.slice(0, 12)}… · falta ${d.faltantes!.join(', ')}`)
+        get().sugerir([d.id])
+        return { ...si(`${d.folio} quedó en revisión. Carga el XML para contabilizarlo.`), id: d.id }
+      } catch (x) { return no(x instanceof Error ? x.message : 'No se pudo leer la consulta.') }
+    },
     sincronizar: () => {
       const { empresaId, documentos, fechaCorte } = get()
       const n = documentos.filter((d) => d.empresaId === empresaId && d.folio.startsWith('SIM-')).length
@@ -342,13 +425,18 @@ export const useApp = create<App>()(persist((set, get) => {
     borrarRegla: (id) => set((s) => ({ reglas: { ...s.reglas, [s.empresaId]: s.reglas[s.empresaId].filter((r) => r.id !== id) } })),
     alternarConector: (id) => set((s) => ({ conectores: s.conectores.map((c) => (c.id === id ? { ...c, activo: !c.activo } : c)) })),
 
-    crearTarea: (t) => {
-      const id = uid(), { empresaId, tareas } = get()
+    crearTarea: (o) => {
+      // Última defensa: un enlace con token de acceso nunca queda guardado en una tarea.
+      const secreta = !!o.ref && traeCredenciales(o.ref), t = { ...o, titulo: ocultarSecretos(o.titulo), ref: secreta ? ocultarSecretos(o.ref!) : o.ref }, id = uid(), { empresaId, tareas } = get()
       const viva = tareas.find((x) => x.empresaId === empresaId && x.tipo === t.tipo && x.ref === t.ref && !['Completado', 'Error'].includes(x.estado))
       if (viva) return viva.id
-      set((s) => ({ tareas: [{ ...t, id, empresaId, estado: 'En espera' as const, control: 'IA' as const, pasos: [], creada: ahora(), real: t.tipo === 'navegar' }, ...s.tareas].slice(0, 60) }))
+      set((s) => ({ tareas: [{ ...t, id, empresaId, estado: 'En espera' as const, control: 'IA' as const, pasos: [], creada: ahora(), real: esWeb(t) }, ...s.tareas].slice(0, 60) }))
       log(empresaId, 'Humano', 'Tarea creada', t.titulo)
-      if (t.tipo === 'navegar') void get().navegar(id, t.ref ?? '')
+      if (esWeb(t) && secreta) {
+        const m = 'La orden trae credenciales. El agente no las usa ni las guarda: abre tú la dirección en la barra del Mini-PC.'
+        anotarPaso(id, { accion: 'Navegación bloqueada', url: '', log: m, bloques: [{ titulo: 'Orden con credenciales', texto: m, destacado: true }], cursor: [50, 45] })
+        tareaA(tareaDe(id)!, 'Error', { resultado: m })
+      } else if (esWeb(t)) void get().navegar(id)
       return id
     },
     tick: () => {
@@ -361,9 +449,17 @@ export const useApp = create<App>()(persist((set, get) => {
       tareaA(t, a.estado, { pasos, propuesta: a.propuesta, resultado: a.resultado })
       if (a.paso) log(t.empresaId, 'IA', a.paso.accion, a.paso.log)
     },
-    pausar: (id) => { const t = get().tareas.find((x) => x.id === id); if (t && t.estado !== 'Pausado') { tareaA(t, 'Pausado', { estadoPrevio: t.estado }); log(t.empresaId, 'Humano', 'Agente en pausa', t.titulo) } },
-    reanudar: (id) => { const t = get().tareas.find((x) => x.id === id); if (t?.estado === 'Pausado') { tareaA(t, t.estadoPrevio ?? 'En espera', { control: 'IA', estadoPrevio: undefined }); log(t.empresaId, 'Humano', 'Control devuelto a la IA', t.titulo) } },
-    tomarControl: (id) => { get().pausar(id); const t = get().tareas.find((x) => x.id === id); if (t?.estado === 'Pausado') { editar('tareas', id, { control: 'Humano' }); log(t.empresaId, 'Humano', 'Tomó el control', t.titulo) } },
+    pausar: (id) => { const t = tareaDe(id); if (t && puedePasar(t.estado, 'Pausado')) { tareaA(t, 'Pausado', { estadoPrevio: t.estado }); cortes.get(id)?.abort(); log(t.empresaId, 'Humano', 'Agente en pausa', t.titulo) } },
+    reanudar: (id) => {
+      const t = tareaDe(id)
+      if (t?.estado !== 'Pausado') return
+      const previo = t.estadoPrevio ?? 'En espera'
+      // Una tarea web vuelve a la fila y retoma desde el paso interrumpido.
+      tareaA(t, t.real && previo === 'Ejecutando' ? 'En espera' : previo, { control: 'IA', estadoPrevio: undefined, ...(t.real ? { resultado: undefined } : {}) })
+      log(t.empresaId, 'Humano', 'Control devuelto a la IA', t.titulo)
+      if (t.real) siguienteWeb()
+    },
+    tomarControl: (id) => { get().pausar(id); const t = get().tareas.find((x) => x.id === id); if (t?.estado === 'Pausado') { editar('tareas', id, { control: 'Humano', aprobado: undefined }); log(t.empresaId, 'Humano', 'Tomó el control', t.titulo) } },
     pasoHumano: (id, texto) => {
       const t = get().tareas.find((x) => x.id === id)
       if (!t) return
@@ -374,8 +470,16 @@ export const useApp = create<App>()(persist((set, get) => {
     aprobar: (id) => {
       const t = get().tareas.find((x) => x.id === id)
       if (t?.estado !== 'Esperando aprobación' || !t.propuesta) return no('La tarea no espera aprobación.')
+      if (t.propuesta.accion === 'continuar_web') {
+        if (!get().permisos.navegacionReal) return no('Activa la navegación real para continuar.')
+        log(t.empresaId, 'Humano', 'Aprobó al agente', t.propuesta.texto)
+        tareaA(t, 'En espera', { aprobado: t.propuesta.clave, propuesta: undefined })
+        siguienteWeb()
+        return si('Aprobado. El agente continúa.')
+      }
       let r: Resultado
-      if (t.propuesta.accion === 'confirmar_cruces') r = get().confirmarAltas(t.ref!, 'IA')
+      if (t.propuesta.accion === 'registrar_cufe') r = get().registrarLectura(t.propuesta.lectura!, t.empresaId, 'IA')
+      else if (t.propuesta.accion === 'confirmar_cruces') r = get().confirmarAltas(t.ref!, 'IA')
       else {
         const d = docDe(t.ref!)
         if (d && !d.cuenta) get().sugerir([d.id])
@@ -391,35 +495,41 @@ export const useApp = create<App>()(persist((set, get) => {
       if (!t || t.estado !== 'Esperando aprobación') return
       tareaA(t, 'Completado', { resultado: 'Rechazado por el contador. No se registró nada.', propuesta: undefined })
       log(t.empresaId, 'Humano', 'Rechazó al agente', t.titulo)
+      if (t.real) siguienteWeb()
     },
-    navegar: async (id, url) => {
-      const t = get().tareas.find((x) => x.id === id)
+    cancelarTarea: (id) => {
+      const t = tareaDe(id)
+      if (t?.estado !== 'Pausado') return
+      tareaA(t, 'Completado', { resultado: 'Descartada por el contador.', propuesta: undefined })
+      log(t.empresaId, 'Humano', 'Tarea descartada', t.titulo)
+      if (t.real) siguienteWeb()
+    },
+    anotarPagina: (l, tareaId) => {
+      const url = limpiarUrl(l.url), titulo = l.titulo || url
+      const p: Paso = { accion: 'Página leída', url, log: titulo, bloques: [{ titulo, texto: l.texto.trim().slice(0, 4000) || 'La página no tiene texto legible.', destacado: true }], cursor: [50, 45], ts: ahora(), actor: 'Humano' }
+      if (tareaId && tareaDe(tareaId)) { anotarPaso(tareaId, p); return tareaId }
+      const id = uid(), { empresaId } = get()
+      set((s) => ({ tareas: [{ id, empresaId, tipo: 'navegar' as const, titulo: `Página: ${titulo}`.slice(0, 80), estado: 'Completado' as const, control: 'Humano' as const, pasos: [p], resultado: titulo, creada: ahora(), real: true }, ...s.tareas].slice(0, 60) }))
+      log(empresaId, 'Humano', p.accion, `${url} · ${titulo}`)
+      return id
+    },
+    navegar: async (id) => {
+      const t = tareaDe(id)
       if (!t) return
-      const fin = (estado: 'Completado' | 'Error', p: Paso) => {
-        const x = get().tareas.find((y) => y.id === id)
-        if (!x) return
-        editar('tareas', id, { pasos: [...x.pasos, { ...p, ts: ahora() }], ...(x.real ? { estado, resultado: p.log } : {}) })
-        log(x.empresaId, p.actor ?? 'IA', p.accion, `${p.url} · ${p.log}`)
-      }
-      const actor = t.control === 'Humano' ? ('Humano' as const) : ('IA' as const)
-      if (!get().permisos.navegacionReal) return fin('Error', { accion: 'Navegación bloqueada', url, log: 'La navegación real está desactivada. Actívala en la barra del Mini-PC.', bloques: [{ titulo: 'Permiso requerido', texto: 'El Mini-PC está en modo simulación. Activa la navegación real para leer sitios oficiales permitidos.', destacado: true }], cursor: [50, 45], actor })
-      if (t.real) editar('tareas', id, { estado: 'Ejecutando' })
-      try {
-        const p = await navegarReal(url)
-        fin(p.estado < 400 ? 'Completado' : 'Error', { accion: 'Página leída', url: p.url, log: `${p.titulo || p.url} (HTTP ${p.estado})`, bloques: [{ titulo: p.titulo || p.url, texto: p.texto || 'La página no tiene texto legible sin JavaScript.', destacado: true }, ...(p.recortado ? [{ titulo: 'Contenido recortado', texto: 'Se muestran los primeros 12.000 caracteres.' }] : [])], cursor: [40, 30], actor })
-      } catch (x) {
-        const m = x instanceof Error ? x.message : 'Error de red.'
-        fin('Error', { accion: 'Error de navegación', url, log: m, bloques: [{ titulo: 'No se pudo abrir la página', texto: m, destacado: true }], cursor: [50, 45], actor })
-      }
+      if (get().permisos.navegacionReal) return siguienteWeb()
+      const m = 'La navegación real está desactivada. Actívala en la barra del Mini-PC.'
+      anotarPaso(id, { accion: 'Navegación bloqueada', url: limpiarUrl(t.ref ?? ''), log: m, bloques: [{ titulo: 'Permiso requerido', texto: 'El Mini-PC está en modo simulación. Activa la navegación real para abrir páginas.', destacado: true }], cursor: [50, 45] })
+      tareaA(tareaDe(id)!, 'Error', { resultado: m })
     },
     decir: (m) => set((s) => ({ chats: { ...s.chats, [s.empresaId]: [...(s.chats[s.empresaId] ?? []), m].slice(-40) } })),
-    reiniciar: () => set((s) => ({ ...inicial(), tema: s.tema, modeloId: s.modeloId, modelosEditados: s.modelosEditados })),
+    reiniciar: () => { for (const c of cortes.values()) c.abort(); if (get().permisos.navegacionReal) desconectar(); set((s) => ({ ...inicial(), tema: s.tema, modeloId: s.modeloId, modelosEditados: s.modelosEditados, velocidad: s.velocidad })) },
   }
 }, {
   name: 'nomiaudit:v1', version: 1, migrate: () => inicial() as App,
   onRehydrateStorage: () => (s) => {
-    // Una lectura web en curso no sobrevive a la recarga.
-    if (s?.tareas.some((t) => t.real && t.estado === 'Ejecutando')) s.tareas = s.tareas.map((t) => (t.real && t.estado === 'Ejecutando' ? { ...t, estado: 'Error', resultado: 'Interrumpida al recargar.' } : t))
+    // Una tarea web no retoma tras recargar: solo quedan las propuestas que ya no usan el navegador.
+    const viva = (t: Tarea) => t.real && !['Completado', 'Error'].includes(t.estado) && t.propuesta?.accion !== 'registrar_cufe'
+    if (s?.tareas.some(viva)) s.tareas = s.tareas.map((t) => (viva(t) ? { ...t, estado: 'Error', control: 'IA', propuesta: undefined, resultado: 'Interrumpida al recargar.' } : t))
   },
 }))
 

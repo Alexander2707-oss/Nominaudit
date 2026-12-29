@@ -14,18 +14,18 @@ export const MODELOS: Modelo[] = [
 
 export interface Mensaje { rol: 'usuario' | 'asistente'; texto: string }
 
-async function api<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+export async function api<T>(ruta: string, cuerpo?: unknown): Promise<T> {
   let r: Response
   try {
     r = await fetch(ruta, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : undefined)
   } catch { throw new Error('El puente local no responde. Ejecuta la app con npm run dev.') }
   if (!r.headers.get('content-type')?.includes('json')) throw new Error('El puente local no está activo. Ejecuta la app con npm run dev.')
   const j = await r.json()
-  if (!r.ok) throw new Error(j.error ?? `Error ${r.status}`)
+  if (!r.ok) throw Object.assign(new Error(j.error ?? `Error ${r.status}`), { codigo: j.codigo as string | undefined })
   return j as T
 }
 
-export interface EstadoPuente { claude: boolean; gemini: boolean; groq: boolean; sitios: string[] }
+export interface EstadoPuente { claude: boolean; gemini: boolean; groq: boolean; sitios: string[]; navegador?: boolean }
 export const estadoPuente = () => api<EstadoPuente>('/api/estado')
 export const consultarModelo = (p: { proveedor: ProveedorId; modelo: string; sistema: string; mensajes: Mensaje[]; llave?: string }) => api<{ texto: string }>('/api/ia', p).then((r) => r.texto)
 

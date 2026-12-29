@@ -39,18 +39,33 @@ export interface Tercero {
   actividad: string
 }
 
-export type TipoDocumento = 'compra' | 'venta' | 'soporte' | 'nota_credito'
+export type TipoDocumento = 'compra' | 'venta' | 'soporte' | 'nota_credito' | 'nota_debito'
 export type EstadoDocumento = 'Pendiente' | 'Sugerido por IA' | 'En revisión' | 'Aprobado / Causado' | 'Rechazado'
 export type EventoRadian = '030' | '031' | '032' | '033' | '034'
 export type ConceptoRetencion = 'compras' | 'servicios' | 'honorarios' | 'arrendamiento_inmueble' | 'arrendamiento_mueble' | 'transporte_carga' | 'ninguna'
 
-export interface LineaDocumento { descripcion: string; cantidad: number; valorUnitario: number; tarifaIva: number }
+export interface LineaDocumento { descripcion: string; cantidad: number; valorUnitario: number; tarifaIva: number; codigo?: string; unidad?: string }
+
+export interface ParteFiscal { nit: string; dv: string; nombre: string }
+export interface TributoLeido { codigo: string; nombre: string; tarifa: number | null; base: number | null; valor: number }
+/** Lo que trae el XML, en COP. `null` significa que el campo no viene: nunca se rellena con un supuesto. */
+export interface DetalleFiscal {
+  prefijo: string; numero: string; hora?: string
+  codigoUnico: 'CUFE' | 'CUDE' | 'CUDS'
+  /** 1 producción, 2 pruebas (habilitación) */
+  ambiente?: string
+  emisor: ParteFiscal; receptor: ParteFiscal
+  subtotal: number | null; baseGravable: number | null; descuentos: number | null; cargos: number | null; anticipos: number | null
+  impuestos: TributoLeido[]; retenciones: TributoLeido[]
+  /** Factura que corrige una nota */
+  referencia?: string
+}
 
 export interface Documento {
   id: string
   empresaId: string
   tipo: TipoDocumento
-  /** Para notas crédito: recibida (de proveedor) o emitida (a cliente) */
+  /** Para notas crédito y débito: recibida (de proveedor) o emitida (a cliente) */
   sentido?: 'recibida' | 'emitida'
   folio: string
   fecha: string
@@ -73,12 +88,15 @@ export interface Documento {
   centroCosto: string
   municipio?: string
   asientoId?: string
-  origen: 'DEMO' | 'XML' | 'POS' | 'VOZ'
+  origen: 'DEMO' | 'XML' | 'POS' | 'VOZ' | 'CUFE'
+  detalle?: DetalleFiscal
+  /** Campos que el archivo o la consulta no traían */
+  faltantes?: string[]
 }
 
 export interface LineaAsiento { cuenta: string; detalle: string; nit: string; debito: number; credito: number; centroCosto?: string; base?: number }
 
-export type TipoComprobante = 'SI' | 'FC' | 'FV' | 'DS' | 'NC' | 'RC' | 'CE' | 'NB' | 'NM' | 'DP' | 'DC' | 'IM' | 'RV'
+export type TipoComprobante = 'SI' | 'FC' | 'FV' | 'DS' | 'NC' | 'ND' | 'RC' | 'CE' | 'NB' | 'NM' | 'DP' | 'DC' | 'IM' | 'RV'
 
 export interface Asiento {
   id: string
