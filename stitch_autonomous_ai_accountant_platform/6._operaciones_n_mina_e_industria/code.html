@@ -1,0 +1,385 @@
+<!DOCTYPE html><html lang="es" class="dark bg-light-surface dark:bg-dark-surface"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operaciones, Nómina e Industria — Nomiaudit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-outline': '#E2E8F0',
+        'light-muted': '#64748B',
+        'light-gold': '#B8922A',
+        'light-on-gold': '#303030',
+        'dark-surface': '#0F172A',
+        'dark-surface-card': '#131C2E',
+        'dark-on-surface': '#CBD5E1',
+        'dark-outline': '#1E293B',
+        'dark-muted': '#94A3B8',
+        'dark-gold': '#D4AF37',
+        'dark-on-gold': '#0F172A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>html.dark, html.dark body { background-color: #0F172A; } html:not(.dark), html:not(.dark) body { background-color: #F8FAFC; } .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="min-h-[1024px] bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Dynamic Sticky Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline">
+      <!-- Utility Row -->
+      <div class="px-gutter-xl py-gutter-sm border-b border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../command-center/CommandCenter.html" class="flex items-center gap-gutter-sm shrink-0">
+            <div class="w-8 h-8 rounded-sm bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold dark:border-dark-gold flex items-center justify-center text-light-gold dark:text-dark-gold">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">smart_toy</span>
+            </div>
+            <div>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block">Nomiaudit</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold block">Executive CO</span>
+            </div>
+          </a>
+
+          <!-- Espacio Contador Multi-Company NIT Switcher -->
+          <div class="relative">
+            <button type="button" onclick="document.getElementById(&#39;nit-dropdown&#39;).classList.toggle(&#39;hidden&#39;)" class="flex items-center gap-gutter-md px-gutter-md py-gutter-xs rounded-sm bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline hover:border-light-gold dark:hover:border-dark-gold transition-colors duration-state-change ease-state-change">
+              <div class="text-left">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold block">ESPACIO CONTADOR · AL DÍA</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface block">Distribuidora Andina S.A.S. · NIT 901.482.310-4</span>
+              </div>
+              <span class="material-symbols-outlined text-light-muted dark:text-dark-muted text-body-lg" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="nit-dropdown" class="hidden absolute left-0 mt-2 w-80 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-sm z-40">
+              <button type="button" class="w-full text-left p-gutter-sm rounded-sm bg-light-gold/15 dark:bg-dark-gold/15 text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
+                <div>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm block">Distribuidora Andina S.A.S.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-gold dark:text-dark-gold block">NIT 901.482.310-4 · Común</span>
+                </div>
+                <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg" aria-hidden="true">check_circle</span>
+              </button>
+              <button type="button" class="w-full text-left p-gutter-sm rounded-sm hover:bg-light-gold/15 dark:hover:bg-dark-gold/15 text-light-on-surface dark:text-dark-on-surface flex items-center justify-between mt-1">
+                <div>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm block">Clínica Dental El Poblado S.A.S.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted block">NIT 900.814.220-1 · Simple</span>
+                </div>
+              </button>
+              <button type="button" class="w-full text-left p-gutter-sm rounded-sm hover:bg-light-gold/15 dark:hover:bg-dark-gold/15 text-light-on-surface dark:text-dark-on-surface flex items-center justify-between mt-1">
+                <div>
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm block">Inversiones Café del Quindío Ltda.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted block">NIT 890.102.441-9 · Gran Contrib.</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative w-56 hidden xl:block">
+            <span class="material-symbols-outlined text-light-muted dark:text-dark-muted text-body-lg absolute left-3 top-2" aria-hidden="true">search</span>
+            <input type="search" placeholder="NIT, FE-..., PUC..." class="w-full pl-9 pr-10 py-gutter-xs rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-muted dark:placeholder:text-dark-muted focus:border-light-gold dark:focus:border-dark-gold focus:ring-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted absolute right-2.5 top-1.5">⌘K</span>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold/40 dark:border-dark-gold/40 text-light-gold dark:text-dark-gold">
+            <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-body-lg" aria-hidden="true">auto_awesome</span>
+            <select aria-label="Modelo de IA activo" class="border-0 bg-transparent p-0 pr-5 text-label-md font-label text-light-gold dark:text-dark-gold focus:ring-0">
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Claude 3.7 Sonnet (API)</option>
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Gemini 2.5 Flash (Free)</option>
+              <option class="bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface">Ollama Llama 3.3 (Local)</option>
+            </select>
+          </div>
+
+          <button type="button" aria-label="Alertas fiscales DIAN" class="relative inline-flex items-center justify-center w-9 h-9 rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface dark:text-dark-on-surface hover:border-light-gold dark:hover:border-dark-gold">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold flex items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema" class="inline-flex items-center justify-center w-9 h-9 rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-card dark:bg-dark-surface-card text-light-gold dark:text-dark-gold hover:border-light-gold dark:hover:border-dark-gold transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-sm dark:hidden" aria-hidden="true">dark_mode</span>
+            <span class="material-symbols-outlined text-headline-sm hidden dark:inline-block" aria-hidden="true">light_mode</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-outline dark:border-dark-outline">
+            <div class="w-8 h-8 rounded-full bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold dark:border-dark-gold flex items-center justify-center text-light-gold dark:text-dark-gold">
+              <span data-design-text-token="label-md" class="font-label text-label-md">VR</span>
+            </div>
+            <div class="hidden lg:block">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface block">Dra. V. Restrepo</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-muted dark:text-dark-muted block">T.P. 248.910-T</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Navigation Tabs + Mega-Menu Trigger -->
+      <nav aria-label="Navegación principal" class="px-gutter-xl bg-light-surface-card/60 dark:bg-dark-surface-card/60 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../command-center/CommandCenter.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a href="../ai-agent-workspace/AIAgentWorkspace.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">AI Agent &amp; Mini-PC</span>
+            <span class="px-gutter-xs py-0.5 rounded-full bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm">LIVE</span></span>
+          </a>
+          <a href="../smart-invoice-posting/SmartInvoicePosting.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Causación DIAN</span>
+            <span class="px-gutter-xs py-0.5 rounded-full bg-light-gold/15 dark:bg-dark-gold/15 text-light-gold dark:text-dark-gold"><span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">42</span></span>
+          </a>
+          <a href="../bank-reconciliation/BankReconciliation.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">account_balance</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Conciliación</span>
+          </a>
+          <a href="../taxes-reports/TaxesReports.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Impuestos &amp; NIIF</span>
+          </a>
+          <a href="../operations-payroll/OperationsPayroll.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-light-gold dark:border-dark-gold text-light-gold dark:text-dark-gold">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">groups</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Operaciones &amp; Nómina</span>
+          </a>
+          <a href="../ai-brain-settings/AIBrainSettings.html" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">psychology</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ajustes IA</span>
+          </a>
+        </div>
+        <button type="button" onclick="document.getElementById(&#39;mega-menu&#39;).classList.toggle(&#39;hidden&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm border border-light-outline dark:border-dark-outline text-light-muted dark:text-dark-muted hover:text-light-gold dark:hover:text-dark-gold hover:border-light-gold dark:hover:border-dark-gold">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">apps</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Accesos</span>
+        </button>
+      </nav>
+
+      <!-- Collapsible Mega-Menu -->
+      <div id="mega-menu" class="hidden px-gutter-xl py-gutter-lg bg-light-surface-card dark:bg-dark-surface-card border-b border-light-gold dark:border-dark-gold grid grid-cols-4 gap-gutter-lg">
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold uppercase block mb-gutter-xs">DIAN &amp; Cumplimiento</span>
+          <a href="../smart-invoice-posting/SmartInvoicePosting.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Acuses de Recibo RADIAN</a>
+          <a href="../taxes-reports/TaxesReports.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Generador Exógena XML</a>
+        </div>
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold uppercase block mb-gutter-xs">Tesorería</span>
+          <a href="../bank-reconciliation/BankReconciliation.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Extractos Bancolombia / Davivienda</a>
+          <a href="../bank-reconciliation/BankReconciliation.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Control GMF 4x1000</a>
+        </div>
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold uppercase block mb-gutter-xs">Agente Autónomo</span>
+          <a href="../ai-agent-workspace/AIAgentWorkspace.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Abrir Mini-PC Web Search</a>
+          <a href="../ai-brain-settings/AIBrainSettings.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Reglas PUC y API Keys</a>
+        </div>
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold uppercase block mb-gutter-xs">Operación</span>
+          <a href="../operations-payroll/OperationsPayroll.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Nómina Electrónica PILA</a>
+          <a href="../operations-payroll/OperationsPayroll.html" class="block py-1 text-body-sm text-light-on-surface dark:text-dark-on-surface hover:text-light-gold dark:hover:text-dark-gold">Facturación POS WhatsApp</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Width Main Workspace -->
+    <main class="flex-1 p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-xl">
+      <div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Operaciones, Nómina e Industria</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted dark:text-dark-muted">Facturación POS &amp; WhatsApp IA, Nómina Electrónica PILA, Inventarios multi-bodega y Propiedad Horizontal</p>
+      </div>
+
+      <!-- Tabs Component -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full flex flex-col gap-gutter-xl">
+        <div role="tablist" aria-label="Módulos operativos" class="flex flex-wrap items-center gap-gutter-xs border-b border-light-outline dark:border-dark-outline">
+          <button role="tab" id="tab-pos" aria-selected="true" aria-controls="panel-pos" onclick="switchOpTab(&#39;pos&#39;)" class="op-tab px-gutter-lg py-gutter-md border-b-2 border-light-gold dark:border-dark-gold text-light-gold dark:text-dark-gold">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Facturación POS &amp; WhatsApp</span>
+          </button>
+          <button role="tab" id="tab-nomina" aria-selected="false" aria-controls="panel-nomina" onclick="switchOpTab(&#39;nomina&#39;)" class="op-tab px-gutter-lg py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Nómina Electrónica &amp; PILA</span>
+          </button>
+          <button role="tab" id="tab-inventario" aria-selected="false" aria-controls="panel-inventario" onclick="switchOpTab(&#39;inventario&#39;)" class="op-tab px-gutter-lg py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventario e Importaciones</span>
+          </button>
+          <button role="tab" id="tab-ph" aria-selected="false" aria-controls="panel-ph" onclick="switchOpTab(&#39;ph&#39;)" class="op-tab px-gutter-lg py-gutter-md border-b-2 border-transparent text-light-muted dark:text-dark-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Propiedad Horizontal</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Electronic Invoicing & POS + WhatsApp/Voice AI Billing -->
+        <div role="tabpanel" id="panel-pos" class="op-panel grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <section class="lg:col-span-7 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Facturación Electrónica POS (Resolución DIAN)</h2>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-gold/15 dark:bg-dark-gold/15 text-light-gold dark:text-dark-gold">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">POS Electrónico Activo</span>
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-muted dark:text-dark-muted block">Ventas POS Hoy</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-gold dark:text-dark-gold tabular-nums">$ 6.420.000</span>
+              </div>
+              <div class="p-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-muted dark:text-dark-muted block">Documentos emitidos</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">38 tiquetes</span>
+              </div>
+            </div>
+            <button type="button" class="self-start inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">point_of_sale</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Nueva Factura POS</span>
+            </button>
+          </section>
+
+          <!-- WhatsApp / Voice AI Billing Preview Card -->
+          <section class="lg:col-span-5 bg-light-surface-card dark:bg-dark-surface-card border border-light-gold/40 dark:border-dark-gold/40 rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-gold dark:text-dark-gold text-headline-md" aria-hidden="true">mic</span>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Facturación por Voz / WhatsApp IA</h2>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-gold dark:text-dark-gold">Audio transcrito · +57 310 482 9102</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">&#34;Factura a Ferretería Central NIT 900.112.400 10 cajas de tornillo a $45.000 más IVA, pago a 15 días.&#34;</p>
+            </div>
+            <div class="p-gutter-md rounded bg-light-gold/15 dark:bg-dark-gold/15 border border-light-gold/40 dark:border-dark-gold/40 text-light-gold dark:text-dark-gold flex items-center justify-between">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Total: $ 535.500 · Lista para DIAN</span>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Emitir</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab 2: Electronic Payroll & PILA Calculator -->
+        <div role="tabpanel" id="panel-nomina" hidden class="op-panel grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <section class="lg:col-span-7 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Nómina Electrónica DIAN (Diciembre 2026)</h2>
+            <div class="grid grid-cols-3 gap-gutter-md">
+              <div class="p-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-muted dark:text-dark-muted block">Empleados activos</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">14</span>
+              </div>
+              <div class="p-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-muted dark:text-dark-muted block">Devengado Total</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">$ 42.800.000</span>
+              </div>
+              <div class="p-gutter-md rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-muted dark:text-dark-muted block">Total PILA</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-gold dark:text-dark-gold tabular-nums">$ 9.640.200</span>
+              </div>
+            </div>
+            <button type="button" class="self-start px-gutter-lg py-gutter-sm rounded-sm bg-light-gold dark:bg-dark-gold text-light-on-gold dark:text-dark-on-gold">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Transmitir Nómina DIAN</span>
+            </button>
+          </section>
+          <section class="lg:col-span-5 bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Desglose PILA (Salud, Pensión, ARL, Caja)</h2>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-muted dark:text-dark-muted">Salud (8,5% / Exonerado Art. 114-1)</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">$ 1.712.000</span></div>
+              <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-muted dark:text-dark-muted">Pensión (12% Empleador + 4% Emp.)</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">$ 6.848.000</span></div>
+              <div class="flex justify-between"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-muted dark:text-dark-muted">ARL Riesgo II &amp; Caja Compensación</span><span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">$ 1.080.200</span></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab 3: Multi-warehouse Inventory & Imports -->
+        <div role="tabpanel" id="panel-inventario" hidden class="op-panel bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Inventario Multi-Bodega e Importaciones (DIM / Liquidación Aduanera)</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted dark:text-dark-muted">Control de costo promedio ponderado NIIF en Bodega Bogotá Zona Franca y Bodega Medellín.</p>
+        </div>
+
+        <!-- Tab 4: Property Management (Propiedad Horizontal) -->
+        <div role="tabpanel" id="panel-ph" hidden class="op-panel bg-light-surface-card dark:bg-dark-surface-card border border-light-outline dark:border-dark-outline rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">Propiedad Horizontal (Ley 675 de 2001)</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-muted dark:text-dark-muted">Facturación automática de cuotas de administración por coeficientes, intereses de mora y fondo de imprevistos.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+    function switchOpTab(name) {
+      document.querySelectorAll('.op-panel').forEach(p => p.hidden = true);
+      document.getElementById('panel-' + name).hidden = false;
+      document.querySelectorAll('.op-tab').forEach(t => {
+        t.setAttribute('aria-selected', 'false');
+        t.classList.remove('border-light-gold', 'dark:border-dark-gold', 'text-light-gold', 'dark:text-dark-gold');
+        t.classList.add('border-transparent', 'text-light-muted', 'dark:text-dark-muted');
+      });
+      const active = document.getElementById('tab-' + name);
+      active.setAttribute('aria-selected', 'true');
+      active.classList.add('border-light-gold', 'dark:border-dark-gold', 'text-light-gold', 'dark:text-dark-gold');
+      active.classList.remove('border-transparent', 'text-light-muted', 'dark:text-dark-muted');
+    }
+  </script>
+
+
+</body></html>
